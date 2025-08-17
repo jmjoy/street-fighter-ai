@@ -18,7 +18,9 @@ from stable_baselines3 import PPO
 
 from street_fighter_custom_wrapper import StreetFighterCustomWrapper
 
-RESET_ROUND = True  # Whether to reset the round when fight is over. 
+import gymnasium as gym
+
+RESET_ROUND = False  # Whether to reset the round when fight is over. 
 RENDERING = True    # Whether to render the game screen.
 
 MODEL_NAME = r"ppo_ryu_2500000_steps_updated" # Specify the model file to load. Model "ppo_ryu_2500000_steps_updated" is capable of beating the final stage (Bison) of the game.
@@ -30,7 +32,7 @@ MODEL_NAME = r"ppo_ryu_2500000_steps_updated" # Specify the model file to load. 
 # ppo_ryu_7000000_steps_updated: Overfitted, dominates first round but not generalizable. 
 
 RANDOM_ACTION = False
-NUM_EPISODES = 30 # Make sure NUM_EPISODES >= 3 if you set RESET_ROUND to False to see the whole final stage game.
+NUM_EPISODES = 3 # Make sure NUM_EPISODES >= 3 if you set RESET_ROUND to False to see the whole final stage game.
 MODEL_DIR = r"trained_models/"
 
 def make_env(game, state):
@@ -46,13 +48,13 @@ def make_env(game, state):
     return _init
 
 game = "StreetFighterIISpecialChampionEdition-Genesis"
-env = make_env(game, state="Champion.Level12.RyuVsBison")()
+env = make_env(game, state="Champion.Level1.RyuVsGuile")()
 # model = PPO("CnnPolicy", env)
 
 if not RANDOM_ACTION:
     model = PPO.load(os.path.join(MODEL_DIR, MODEL_NAME), env=env)
 
-obs = env.reset()
+obs, info = env.reset()
 done = False
 
 num_episodes = NUM_EPISODES
@@ -65,7 +67,7 @@ for _ in range(num_episodes):
     done = False
     
     if RESET_ROUND:
-        obs = env.reset()
+        obs, info = env.reset()
 
     total_reward = 0
 
@@ -73,10 +75,10 @@ for _ in range(num_episodes):
         timestamp = time.time()
 
         if RANDOM_ACTION:
-            obs, reward, done, info = env.step(env.action_space.sample())
+            obs, reward, done, truncated, info = env.step(env.action_space.sample())
         else:
             action, _states = model.predict(obs)
-            obs, reward, done, info = env.step(action)
+            obs, reward, done, truncated, info = env.step(action)
 
         if reward != 0:
             total_reward += reward
@@ -95,7 +97,7 @@ for _ in range(num_episodes):
     if not RESET_ROUND:
         while info['enemy_hp'] < 0 or info['agent_hp'] < 0:
         # Inter scene transition. Do nothing.
-            obs, reward, done, info = env.step([0] * 12)
+            obs, reward, done, truncated, info = env.step([0] * 12)
             env.render()
 
 env.close()

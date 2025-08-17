@@ -46,16 +46,16 @@ def make_env(game, state, seed=0):
             use_restricted_actions=retro.Actions.FILTERED, 
             obs_type=retro.Observations.IMAGE    
         )
-        env = StreetFighterCustomWrapper(env)
+        env = StreetFighterCustomWrapper(env, rendering=False)
         env = Monitor(env)
-        env.seed(seed)
+        env.reset(seed=seed)
         return env
     return _init
 
 def main():
     # Set up the environment and model
     game = "StreetFighterIISpecialChampionEdition-Genesis"
-    env = SubprocVecEnv([make_env(game, state="Champion.Level12.RyuVsBison", seed=i) for i in range(NUM_ENV)])
+    env = SubprocVecEnv([make_env(game, state="Champion.Level1.RyuVsGuile", seed=i) for i in range(NUM_ENV)])
 
     # Set linear schedule for learning rate
     # Start
@@ -112,7 +112,7 @@ def main():
         sys.stdout = log_file
     
         model.learn(
-            total_timesteps=int(100000000), # total_timesteps = stage_interval * num_envs * num_stages (1120 rounds)
+            total_timesteps=int(10000), # total_timesteps = stage_interval * num_envs * num_stages (1120 rounds)
             callback=[checkpoint_callback]#, stage_increase_callback]
         )
         env.close()

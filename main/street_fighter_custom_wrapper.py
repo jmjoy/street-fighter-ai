@@ -14,7 +14,7 @@ import math
 import time
 import collections
 
-import gym
+import gymnasium as gym
 import numpy as np
 
 # Custom environment wrapper
@@ -45,8 +45,8 @@ class StreetFighterCustomWrapper(gym.Wrapper):
     def _stack_observation(self):
         return np.stack([self.frame_stack[i * 3 + 2][:, :, i] for i in range(3)], axis=-1)
 
-    def reset(self):
-        observation = self.env.reset()
+    def reset(self, **kwargs):
+        observation, info = self.env.reset(**kwargs)
         
         self.prev_player_health = self.full_hp
         self.prev_oppont_health = self.full_hp
@@ -58,12 +58,12 @@ class StreetFighterCustomWrapper(gym.Wrapper):
         for _ in range(self.num_frames):
             self.frame_stack.append(observation[::2, ::2, :])
 
-        return np.stack([self.frame_stack[i * 3 + 2][:, :, i] for i in range(3)], axis=-1)
+        return np.stack([self.frame_stack[i * 3 + 2][:, :, i] for i in range(3)], axis=-1), info
 
     def step(self, action):
         custom_done = False
 
-        obs, _reward, _done, info = self.env.step(action)
+        obs, _reward, _done, _truncated, info = self.env.step(action)
         self.frame_stack.append(obs[::2, ::2, :])
 
         # Render the game if rendering flag is set to True.
@@ -74,7 +74,7 @@ class StreetFighterCustomWrapper(gym.Wrapper):
         for _ in range(self.num_step_frames - 1):
             
             # Keep the button pressed for (num_step_frames - 1) frames.
-            obs, _reward, _done, info = self.env.step(action)
+            obs, _reward, _done, _truncated, info = self.env.step(action)
             self.frame_stack.append(obs[::2, ::2, :])
             if self.rendering:
                 self.env.render()
@@ -112,5 +112,5 @@ class StreetFighterCustomWrapper(gym.Wrapper):
             custom_done = False
              
         # Max reward is 6 * full_hp = 1054 (damage * 3 + winning_reward * 3) norm_coefficient = 0.001
-        return self._stack_observation(), 0.001 * custom_reward, custom_done, info # reward normalization
+        return self._stack_observation(), 0.001 * custom_reward, custom_done, _truncated, info # reward normalization
     
